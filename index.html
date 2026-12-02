@@ -1,0 +1,870 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zahra | Live Face Scanner</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box}
+
+:root{
+  --pink:#f5b9ca;
+  --rose:#d98da8;
+  --gold:#e9c58e;
+  --dark:#180b14;
+  --cream:#fff1ed;
+}
+
+body{
+  min-height:100vh;
+  font-family:'Poppins',sans-serif;
+  color:var(--cream);
+  background:
+    radial-gradient(ellipse at 50% 0%,#633044 0%,transparent 48%),
+    radial-gradient(ellipse at 0% 100%,#3c172c 0%,transparent 45%),
+    linear-gradient(145deg,#100810,#24101d,#120a12);
+  overflow-x:hidden;
+}
+
+body:before{
+  content:"";
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  opacity:.15;
+  background-image:radial-gradient(#f7c9d7 1px,transparent 1px);
+  background-size:35px 35px;
+}
+
+.page{
+  width:min(100%,520px);
+  margin:auto;
+  padding:30px 18px 55px;
+  position:relative;
+}
+
+.header{text-align:center;margin-bottom:25px}
+
+.eyebrow{
+  color:var(--gold);
+  letter-spacing:5px;
+  font-size:10px;
+  text-transform:uppercase;
+}
+
+h1{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(38px,10vw,54px);
+  font-weight:600;
+  margin:8px 0 2px;
+  background:linear-gradient(100deg,#fff0e8,#f1b9cc,#e8c994);
+  -webkit-background-clip:text;
+  color:transparent;
+}
+
+.subtitle{
+  color:#d8b9c4;
+  font-size:11px;
+  letter-spacing:1px;
+}
+
+.scanner-card{
+  background:linear-gradient(145deg,rgba(255,220,230,.09),rgba(255,255,255,.025));
+  border-radius:27px;
+  padding:15px;
+  box-shadow:0 25px 70px #0008, inset 0 1px 0 #ffffff20;
+  backdrop-filter:blur(15px);
+}
+
+.card-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:3px 4px 13px;
+}
+
+.live-label{
+  font-size:10px;
+  letter-spacing:2px;
+  color:#f4c4d3;
+}
+
+.status{
+  font-size:10px;
+  color:#d9b9c5;
+  display:flex;
+  align-items:center;
+  gap:7px;
+}
+
+.dot{
+  width:7px;height:7px;border-radius:50%;
+  background:#777;
+}
+
+.dot.active{
+  background:#e8b5c8;
+  box-shadow:0 0 12px #e8b5c8;
+  animation:pulse 1s infinite;
+}
+
+@keyframes pulse{50%{opacity:.35}}
+
+.camera-frame{
+  width:100%;
+  aspect-ratio:4/5;
+  position:relative;
+  overflow:hidden;
+  border-radius:20px;
+  background:
+    radial-gradient(ellipse,#63384d,#21101d 70%);
+}
+
+#video{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  transform:scaleX(-1);
+  display:none;
+}
+
+.camera-placeholder{
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:25px;
+}
+
+.camera-icon{
+  font-size:55px;
+  margin-bottom:14px;
+  filter:drop-shadow(0 0 18px #edb5c9);
+}
+
+.camera-placeholder h2{
+  font-family:'Cormorant Garamond',serif;
+  font-size:28px;
+  font-weight:500;
+  color:#f9dce5;
+}
+
+.camera-placeholder p{
+  font-size:11px;
+  color:#cbaeba;
+  margin-top:7px;
+  line-height:1.8;
+}
+
+.face-guide{
+  position:absolute;
+  width:68%;
+  height:77%;
+  left:16%;
+  top:11%;
+  border:1px solid #f5c5d780;
+  border-radius:48% 48% 43% 43%;
+  opacity:0;
+  pointer-events:none;
+  transition:.4s;
+}
+
+.camera-frame.scanning .face-guide{opacity:.65}
+
+.corner{
+  position:absolute;
+  width:24px;height:24px;
+  border-color:#f4c4d4;
+  border-style:solid;
+  opacity:.9;
+}
+
+.tl{top:9%;left:9%;border-width:2px 0 0 2px;border-radius:7px 0 0}
+.tr{top:9%;right:9%;border-width:2px 2px 0 0;border-radius:0 7px 0 0}
+.bl{bottom:9%;left:9%;border-width:0 0 2px 2px;border-radius:0 0 0 7px}
+.br{bottom:9%;right:9%;border-width:0 2px 2px 0;border-radius:0 0 7px}
+
+.scan-line{
+  position:absolute;
+  left:8%;right:8%;
+  height:2px;
+  top:10%;
+  opacity:0;
+  background:linear-gradient(90deg,transparent,#ffe5ed,#f4b5ce,transparent);
+  box-shadow:0 0 18px 5px #ed9fbe80;
+  pointer-events:none;
+}
+
+.scanning .scan-line{
+  opacity:1;
+  animation:laser 3s ease-in-out infinite alternate;
+}
+
+@keyframes laser{
+  from{top:12%}
+  to{top:87%}
+}
+
+.feature{
+  position:absolute;
+  left:50%;
+  transform:translate(-50%,-50%) scale(.8);
+  width:42%;
+  height:9%;
+  border:2px solid #ffe1eb;
+  border-radius:50%;
+  opacity:0;
+  box-shadow:0 0 18px #f5b4cd, inset 0 0 15px #f5b4cd70;
+  transition:.5s;
+  pointer-events:none;
+}
+
+.feature.active{
+  opacity:1;
+  transform:translate(-50%,-50%) scale(1);
+  animation:featureGlow 1.2s infinite alternate;
+}
+
+@keyframes featureGlow{
+  from{box-shadow:0 0 10px #f5b4cd,inset 0 0 8px #f5b4cd50}
+  to{box-shadow:0 0 28px #fff,inset 0 0 20px #f5b4cd}
+}
+
+#eyes{top:34%;width:48%;height:9%}
+#lips{top:59%;width:29%;height:7%}
+#nose{top:48%;width:18%;height:14%;border-radius:45%}
+#hair{top:17%;width:52%;height:13%;border-radius:50% 50% 15% 15%}
+
+.scan-caption{
+  position:absolute;
+  left:0;right:0;
+  bottom:7%;
+  text-align:center;
+  font-size:10px;
+  letter-spacing:3px;
+  color:white;
+  opacity:0;
+  text-shadow:0 0 12px #000;
+}
+
+.scanning .scan-caption{opacity:1}
+
+.progress-area{padding:17px 3px 5px}
+
+.progress-info{
+  display:flex;
+  justify-content:space-between;
+  font-size:10px;
+  color:#dcbac7;
+  margin-bottom:9px;
+}
+
+.progress-track{
+  width:100%;
+  height:4px;
+  background:#ffffff17;
+  border-radius:20px;
+  overflow:hidden;
+}
+
+.progress-fill{
+  width:0%;
+  height:100%;
+  background:linear-gradient(90deg,#c87598,#f5c6d5,#e9c58e);
+  border-radius:20px;
+  transition:width .5s;
+}
+
+.steps{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:7px;
+  margin-top:16px;
+}
+
+.step{
+  text-align:center;
+  padding:11px 3px;
+  border-radius:12px;
+  background:#ffffff08;
+  color:#b99aa7;
+  font-size:9px;
+  transition:.4s;
+}
+
+.step .emoji{
+  display:block;
+  font-size:18px;
+  margin-bottom:5px;
+  filter:grayscale(1);
+  opacity:.6;
+}
+
+.step.active{
+  background:#e9abc51c;
+  color:#ffe2eb;
+}
+
+.step.active .emoji,.step.done .emoji{
+  filter:none;opacity:1;
+}
+
+.step.done{color:#e9c58e}
+
+.controls{
+  display:flex;
+  gap:10px;
+  margin-top:17px;
+}
+
+button{
+  border:0;
+  font-family:inherit;
+  cursor:pointer;
+  border-radius:14px;
+  padding:14px 12px;
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:.5px;
+  transition:.25s;
+}
+
+button:active{transform:scale(.97)}
+
+.start-btn{
+  flex:1;
+  color:#321522;
+  background:linear-gradient(110deg,#f6c7d5,#e8b2c4,#e9c995);
+  box-shadow:0 7px 25px #df9ebc35;
+}
+
+.stop-btn{
+  display:none;
+  color:#f6dce5;
+  background:#ffffff12;
+  padding:14px 20px;
+}
+
+.compliment-box{
+  margin-top:16px;
+  min-height:118px;
+  border-radius:18px;
+  padding:18px;
+  text-align:center;
+  background:linear-gradient(140deg,#f2b7cb15,#e8c9950c);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+}
+
+.compliment-tag{
+  color:var(--gold);
+  font-size:9px;
+  letter-spacing:3px;
+  text-transform:uppercase;
+}
+
+.compliment{
+  font-family:'Cormorant Garamond',serif;
+  font-size:24px;
+  line-height:1.3;
+  color:#ffe3eb;
+  margin-top:8px;
+  opacity:1;
+  transition:.4s;
+}
+
+.compliment.fade{opacity:0;transform:translateY(7px)}
+
+.final-result{
+  display:none;
+  text-align:center;
+  margin-top:17px;
+  padding:23px 17px;
+  border-radius:20px;
+  background:linear-gradient(145deg,#e6b5c51c,#e9c99512);
+  animation:appear .8s ease;
+}
+
+@keyframes appear{
+  from{opacity:0;transform:translateY(15px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+.final-result .star{font-size:30px}
+
+.final-result h2{
+  font-family:'Cormorant Garamond',serif;
+  font-size:32px;
+  color:#f7d6df;
+  margin:6px 0;
+}
+
+.final-result p{
+  font-size:11px;
+  color:#d9bdc8;
+  line-height:1.9;
+}
+
+.footer{
+  text-align:center;
+  margin-top:24px;
+  font-size:9px;
+  color:#ad899a;
+  line-height:1.9;
+}
+
+@media(max-width:370px){
+  .page{padding:22px 12px}
+  .scanner-card{padding:11px}
+  .step{font-size:8px}
+}
+</style>
+</head>
+
+<body>
+<main class="page">
+
+  <header class="header">
+    <div class="eyebrow">A little magic for you</div>
+    <h1>Face Scanner</h1>
+    <p class="subtitle">A special scan, made with appreciation ✨</p>
+  </header>
+
+  <section class="scanner-card">
+
+    <div class="card-top">
+      <span class="live-label">✦ LIVE SCANNER</span>
+      <span class="status">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">STANDBY</span>
+      </span>
+    </div>
+
+    <div class="camera-frame" id="cameraFrame">
+
+      <video id="video" autoplay muted playsinline></video>
+
+      <div class="camera-placeholder" id="placeholder">
+        <div class="camera-icon">✧</div>
+        <h2>Ready to Scan?</h2>
+        <p>Camera preview will appear here.<br>Press the button below to begin.</p>
+      </div>
+
+      <div class="face-guide"></div>
+      <div class="corner tl"></div>
+      <div class="corner tr"></div>
+      <div class="corner bl"></div>
+      <div class="corner br"></div>
+
+      <div class="scan-line"></div>
+
+      <div class="feature" id="eyes"></div>
+      <div class="feature" id="lips"></div>
+      <div class="feature" id="nose"></div>
+      <div class="feature" id="hair"></div>
+
+      <div class="scan-caption" id="scanCaption">INITIALIZING SCAN</div>
+    </div>
+
+    <div class="progress-area">
+      <div class="progress-info">
+        <span id="progressText">Waiting for camera...</span>
+        <span id="percent">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <div class="steps">
+      <div class="step" id="step0">
+        <span class="emoji">👁️</span>
+        EYES
+      </div>
+      <div class="step" id="step1">
+        <span class="emoji">💗</span>
+        LIPS
+      </div>
+      <div class="step" id="step2">
+        <span class="emoji">✧</span>
+        NOSE
+      </div>
+      <div class="step" id="step3">
+        <span class="emoji">✨</span>
+        HAIR
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="start-btn" id="startBtn" onclick="startScanner()">
+        ✨ START LIVE SCAN
+      </button>
+      <button class="stop-btn" id="stopBtn" onclick="stopScanner()">
+        STOP
+      </button>
+    </div>
+
+    <div class="compliment-box">
+      <div class="compliment-tag" id="complimentTag">SCANNER MESSAGE</div>
+      <div class="compliment" id="compliment">
+        Waiting for your special scan...
+      </div>
+    </div>
+
+    <div class="final-result" id="finalResult">
+      <div class="star">✦ ✨ ✦</div>
+      <h2>Scan Complete!</h2>
+      <p>
+        Some things cannot be measured by a scanner.<br>
+        Your uniqueness is one of them. 💗<br><br>
+        <strong>Result: One of a kind.</strong>
+      </p>
+      <button class="start-btn" style="margin-top:17px" onclick="resetScanner()">
+        SCAN AGAIN ↻
+      </button>
+    </div>
+
+  </section>
+
+  <footer class="footer">
+    A small digital experience made with care.<br>
+    Camera access is only used for the live preview.<br>
+    No video is recorded or uploaded.
+  </footer>
+
+</main>
+
+<script>
+const video = document.getElementById("video");
+const frame = document.getElementById("cameraFrame");
+const placeholder = document.getElementById("placeholder");
+
+const startBtn = document.getElementById("startBtn");
+const stopBtn = document.getElementById("stopBtn");
+
+const statusText = document.getElementById("statusText");
+const statusDot = document.getElementById("statusDot");
+
+const progressFill = document.getElementById("progressFill");
+const progressText = document.getElementById("progressText");
+const percent = document.getElementById("percent");
+
+const compliment = document.getElementById("compliment");
+const complimentTag = document.getElementById("complimentTag");
+const scanCaption = document.getElementById("scanCaption");
+const finalResult = document.getElementById("finalResult");
+
+let stream = null;
+let scanTimers = [];
+let scanning = false;
+let currentStep = 0;
+
+const scanSteps = [
+  {
+    id:"eyes",
+    name:"EYES SCAN",
+    tag:"EYES ANALYSIS",
+    message:"Your eyes add a beautiful spark to the world around you. ✨",
+    caption:"SCANNING EYES"
+  },
+  {
+    id:"lips",
+    name:"LIPS SCAN",
+    tag:"SMILE ANALYSIS",
+    message:"Your smile has its own special way of making a moment brighter. 💗",
+    caption:"SCANNING SMILE"
+  },
+  {
+    id:"nose",
+    name:"NOSE SCAN",
+    tag:"DETAIL ANALYSIS",
+    message:"Every little detail is part of what makes you uniquely you. 🌸",
+    caption:"SCANNING NOSE"
+  },
+  {
+    id:"hair",
+    name:"HAIR SCAN",
+    tag:"STYLE ANALYSIS",
+    message:"Your style has a charm that belongs only to you. ✨",
+    caption:"SCANNING HAIR"
+  }
+];
+
+function setMessage(tag,message){
+  compliment.classList.add("fade");
+
+  setTimeout(()=>{
+    complimentTag.textContent=tag;
+    compliment.textContent=message;
+    compliment.classList.remove("fade");
+  },350);
+}
+
+function setStatus(text,active){
+  statusText.textContent=text;
+  statusDot.classList.toggle("active",active);
+}
+
+function updateProgress(value){
+  progressFill.style.width=value+"%";
+  percent.textContent=value+"%";
+}
+
+function clearScanTimers(){
+  scanTimers.forEach(timer=>clearTimeout(timer));
+  scanTimers=[];
+}
+
+function stopCamera(){
+  if(stream){
+    stream.getTracks().forEach(track=>track.stop());
+    stream=null;
+  }
+
+  video.srcObject=null;
+  video.style.display="none";
+  placeholder.style.display="flex";
+}
+
+async function startScanner(){
+
+  if(scanning) return;
+
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    setMessage("CAMERA UNAVAILABLE",
+      "Please open this website using HTTPS, such as GitHub Pages.");
+    return;
+  }
+
+  startBtn.disabled=true;
+  startBtn.textContent="CONNECTING CAMERA...";
+  setStatus("REQUESTING ACCESS",false);
+
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({
+      audio:false,
+      video:{
+        facingMode:"user",
+        width:{ideal:1280},
+        height:{ideal:1600}
+      }
+    });
+
+    video.srcObject=stream;
+    video.style.display="block";
+    placeholder.style.display="none";
+
+    await video.play();
+
+    startBtn.style.display="none";
+    stopBtn.style.display="block";
+
+    frame.classList.add("scanning");
+    setStatus("CAMERA CONNECTED",true);
+
+    beginSequence();
+
+  }catch(error){
+
+    console.error(error);
+
+    stopCamera();
+    startBtn.disabled=false;
+    startBtn.textContent="✨ START LIVE SCAN";
+    setStatus("STANDBY",false);
+
+    let message="Camera could not be opened. Please try again.";
+
+    if(error.name==="NotAllowedError"){
+      message="Camera permission was not granted. Allow camera access in your browser settings.";
+    }else if(error.name==="NotFoundError"){
+      message="No camera was found on this device.";
+    }else if(error.name==="NotReadableError"){
+      message="Camera may already be in use by another application.";
+    }
+
+    setMessage("CAMERA MESSAGE",message);
+  }
+}
+
+function beginSequence(){
+
+  scanning=true;
+  currentStep=0;
+
+  finalResult.style.display="none";
+
+  document.querySelectorAll(".feature").forEach(el=>{
+    el.classList.remove("active");
+  });
+
+  document.querySelectorAll(".step").forEach(el=>{
+    el.classList.remove("active","done");
+  });
+
+  updateProgress(0);
+  runStep(0);
+}
+
+function runStep(index){
+
+  if(!scanning) return;
+
+  if(index>=scanSteps.length){
+    completeScan();
+    return;
+  }
+
+  currentStep=index;
+
+  const item=scanSteps[index];
+
+  document.querySelectorAll(".feature").forEach(el=>{
+    el.classList.remove("active");
+  });
+
+  document.querySelectorAll(".step").forEach(el=>{
+    el.classList.remove("active");
+  });
+
+  document.getElementById(item.id).classList.add("active");
+  document.getElementById("step"+index).classList.add("active");
+
+  scanCaption.textContent=item.caption;
+  progressText.textContent=item.name;
+
+  setMessage(item.tag,"Analysing... ✨");
+
+  const startPercent=index*25;
+  updateProgress(startPercent);
+
+  let timer=setTimeout(()=>{
+
+    if(!scanning) return;
+
+    document.getElementById("step"+index).classList.remove("active");
+    document.getElementById("step"+index).classList.add("done");
+
+    setMessage(item.tag,item.message);
+
+    updateProgress((index+1)*25);
+
+    let nextTimer=setTimeout(()=>{
+      if(scanning) runStep(index+1);
+    },2300);
+
+    scanTimers.push(nextTimer);
+
+  },3000);
+
+  scanTimers.push(timer);
+}
+
+function completeScan(){
+
+  if(!scanning) return;
+
+  scanning=false;
+
+  document.querySelectorAll(".feature").forEach(el=>{
+    el.classList.remove("active");
+  });
+
+  scanCaption.textContent="SCAN COMPLETE";
+  progressText.textContent="All stages completed";
+  updateProgress(100);
+
+  setStatus("COMPLETED",true);
+
+  setMessage("FINAL SCANNER RESULT",
+    "A one-of-a-kind person. No scanner can measure that. 💗");
+
+  finalResult.style.display="block";
+  stopBtn.style.display="none";
+
+  startBtn.style.display="block";
+  startBtn.disabled=false;
+  startBtn.textContent="↻ SCAN AGAIN";
+
+  // Camera band kar do jab scan complete ho jaye.
+  stopCamera();
+  frame.classList.remove("scanning");
+}
+
+function stopScanner(){
+
+  scanning=false;
+  clearScanTimers();
+
+  stopCamera();
+
+  frame.classList.remove("scanning");
+
+  document.querySelectorAll(".feature").forEach(el=>{
+    el.classList.remove("active");
+  });
+
+  stopBtn.style.display="none";
+  startBtn.style.display="block";
+  startBtn.disabled=false;
+  startBtn.textContent="↻ START AGAIN";
+
+  setStatus("STOPPED",false);
+  progressText.textContent="Scan stopped";
+  setMessage("SCAN PAUSED","You can start a new scan whenever you're ready.");
+}
+
+function resetScanner(){
+
+  clearScanTimers();
+  scanning=false;
+
+  stopCamera();
+
+  frame.classList.remove("scanning");
+
+  document.querySelectorAll(".feature").forEach(el=>{
+    el.classList.remove("active");
+  });
+
+  document.querySelectorAll(".step").forEach(el=>{
+    el.classList.remove("active","done");
+  });
+
+  finalResult.style.display="none";
+
+  updateProgress(0);
+  percent.textContent="0%";
+  progressText.textContent="Waiting for camera...";
+
+  setMessage("SCANNER MESSAGE","Waiting for your special scan...");
+
+  startBtn.style.display="block";
+  startBtn.disabled=false;
+  startBtn.textContent="✨ START LIVE SCAN";
+
+  stopBtn.style.display="none";
+
+  setStatus("STANDBY",false);
+}
+
+window.addEventListener("beforeunload",()=>{
+  if(stream){
+    stream.getTracks().forEach(track=>track.stop());
+  }
+});
+</script>
+
+</body>
+</html>
